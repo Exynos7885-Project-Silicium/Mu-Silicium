@@ -23,7 +23,7 @@ APRIORI DXE {
   INF SamsungPkg/Drivers/MshcDxe/MshcDxe.inf
 
   INF FatPkg/EnhancedFatDxe/Fat.inf
-  
+
   INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
   INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
   INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
@@ -43,6 +43,7 @@ APRIORI DXE {
   INF SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
 
   INF SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
+  INF SiliciumPkg/Drivers/UsbMsdDxe/UsbMsdDxe.inf
 
   INF SamsungPkg/Drivers/RngDxe/RngDxe.inf
 

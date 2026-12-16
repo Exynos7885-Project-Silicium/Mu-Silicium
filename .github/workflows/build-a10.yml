@@ -1,0 +1,35 @@
+name: Build UEFI for Galaxy A10 (Touch ACPI)
+
+on:
+  workflow_dispatch:
+
+env:
+  CI_BUILD: true
+
+jobs:
+  build-a10:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup environment and ASL compiler
+        run: |
+          bash ./setup_env.sh -p apt
+          sudo apt-get install -y acpica-tools
+
+      - name: Update A10 DSDT with HSI5 and TSP0
+        run: |
+          cp -f Platforms/Samsung/a10Pkg/DSDT_a10.asl Silicium-ACPI/Silicon/Samsung/S5E7885/DSDT_minimal.asl
+          (cd Silicium-ACPI/Silicon/Samsung/S5E7885 && iasl -p DSDT_minimal DSDT_minimal.asl && ls -la DSDT_minimal.aml)
+
+      - name: Build Mu-a10.img
+        run: python3 ./build_uefi.py -d a10 -r RELEASE -c
+
+      - name: Upload Mu-a10.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: mu-a10-touch-uefi
+          path: ./Mu-a10.img
+          compression-level: 9

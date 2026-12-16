@@ -313,7 +313,7 @@ DefinitionBlock ("DSDT.aml", "DSDT", 2, "SAMSUN", "S5E7885 ", 3)
 
         Device (TSP0)
         {
-            Name (_HID, "SECTS001")
+            Name (_HID, "SECS0001")
             Name (_UID, Zero)
 
             Name (_CRS, ResourceTemplate ()

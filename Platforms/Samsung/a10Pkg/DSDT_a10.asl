@@ -342,5 +342,88 @@ DefinitionBlock ("DSDT.aml", "DSDT", 2, "SAMSUN", "S5E7885 ", 3)
 
             Method (_STA, 0, NotSerialized) { Return (0x0F) }
         }
+
+        Device (I2C3)
+        {
+            Name (_HID, "EXNS7882")
+            Name (_UID, 3)
+
+            Method (_STA, 0, NotSerialized)
+            {
+                Return (0x0F)
+            }
+
+            // Open I2C3_PCLK & configure GPP3-0/1 pinmux before S5E7885I2c.sys starts
+            OperationRegion (CTOP, SystemMemory, 0x1206207C, 0x04)
+            Field (CTOP, DWordAcc, NoLock, Preserve) { CT3P, 32 }
+
+            OperationRegion (CPER, SystemMemory, 0x1001201C, 0x30)
+            Field (CPER, DWordAcc, NoLock, Preserve)
+            {
+                CPB1, 32,
+                Offset (0x28),
+                CPI3, 32
+            }
+
+            OperationRegion (GPP3, SystemMemory, 0x139B0080, 0x0C)
+            Field (GPP3, DWordAcc, NoLock, Preserve)
+            {
+                P3CN, 32,
+                Offset (0x08),
+                P3PD, 32
+            }
+
+            Method (_INI, 0, NotSerialized)
+            {
+                If ((CT3P & 0x00100000) && !(CT3P & 0x00200000))
+                {
+                    CT3P |= 0x00200000
+                }
+                If ((CPB1 & 0x00100000) && !(CPB1 & 0x00200000))
+                {
+                    CPB1 |= 0x00200000
+                }
+                If ((CPI3 & 0x00100000) && !(CPI3 & 0x00200000))
+                {
+                    CPI3 |= 0x00200000
+                }
+                P3CN = ((P3CN & 0xFFFFFF00) | 0x22)
+                P3PD = ((P3PD & 0xFFFFFFF0) | 0x0F)
+            }
+
+            Name (_CRS, ResourceTemplate ()
+            {
+                Memory32Fixed (ReadWrite, 0x13860000, 0x00001000)
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { 283 }
+            })
+        }
+
+        Device (ABOX)
+        {
+            Name (_HID, "EXNS788A")
+            Name (_UID, 0)
+
+            Method (_STA, 0, NotSerialized)
+            {
+                Return (0x0F)
+            }
+
+            Name (_CRS, ResourceTemplate ()
+            {
+                // ABOX core + RDMA0 + SPUS + UAIF3
+                Memory32Fixed (ReadWrite, 0x14A50000, 0x00003000)
+                // CMU_DISPAUD (PLL_AUD, dividers, gates)
+                Memory32Fixed (ReadWrite, 0x14800000, 0x00004000)
+                // ABOX_GIC (GICD / GICC)
+                Memory32Fixed (ReadWrite, 0x14AF1000, 0x00001000)
+                Memory32Fixed (ReadWrite, 0x14AF2000, 0x00001004)
+                // ABOX_GIC -> AP SPI 119 (GSIV 151)
+                Interrupt (ResourceConsumer, Edge, ActiveHigh, Exclusive) { 151 }
+                // Silicon Mitus SMA1301 Speaker Amp @ 0x1E on I2C3 (400 kHz)
+                I2CSerialBusV2 (0x001E, ControllerInitiated, 400000,
+                    AddressingMode7Bit, "\\_SB.I2C3",
+                    0x00, ResourceConsumer, , Exclusive)
+            })
+        }
     }
 }

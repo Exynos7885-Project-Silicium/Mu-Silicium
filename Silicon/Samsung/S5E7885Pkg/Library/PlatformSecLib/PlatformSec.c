@@ -6,6 +6,7 @@
 #include <Library/IoLib.h>
 #include <Library/PlatformSecLib.h>
 #include <Library/MemoryMapHelperLib.h>
+#include <Library/ArmSmcLib.h>
 
 #include "PlatformRegisters.h"
 
@@ -26,8 +27,22 @@ EnableFrameBufferWrites ()
 }
 
 VOID
+UnlockAboxSmc ()
+{
+  ARM_SMC_ARGS AboxSmc = {0};
+
+  // Clear ABOX_MAGIC (PMU + 0x0814) and request EL3 ABOX unlock
+  MmioWrite32 (0x11C80814, 0);
+  AboxSmc.Arg0 = 0x82000501;
+  ArmCallSmc (&AboxSmc);
+}
+
+VOID
 PlatformInitialize ()
 {
   // Enable Frame Buffer Writes
   EnableFrameBufferWrites ();
+
+  // Unlock ABOX via EL3 SMC
+  UnlockAboxSmc ();
 }

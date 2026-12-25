@@ -30,11 +30,42 @@ VOID
 UnlockAboxSmc ()
 {
   ARM_SMC_ARGS AboxSmc = {0};
+  UINT32       Val;
+  UINTN        i;
+  CONST UINTN  DispaudGates[] = {
+    0x1480200C, 0x1480206C, 0x14802088, 0x14802090,
+    0x14802098, 0x148020AC, 0x148020D0, 0x148020DC, 0x148020E4
+  };
+  CONST UINTN  DispaudQchs[] = {
+    0x14803000, 0x1480300C, 0x14803034, 0x14803044, 0x1480304C
+  };
 
-  // Clear ABOX_MAGIC (PMU + 0x0814) and request EL3 ABOX unlock
+  // Ensure PMU ABOX option & pad retention are enabled
+  MmioOr32 (0x11C81308, 1);
+  MmioOr32 (0x11C83048, 0x10000000);
+
+  // Open LHM_AXI_D_ABOX in CMU_CORE
+  Val = MmioRead32 (0x12002070);
+  MmioWrite32 (0x12002070, (Val & ~(1U << 20)) | (1U << 21));
+  MmioAnd32 (0x12003034, ~1U);
+
+  // Open DISPAUD gates & Q-channels before EL3 ABOX unlock SMC
+  for (i = 0; i < ARRAY_SIZE (DispaudGates); i++) {
+    MmioOr32 (DispaudGates[i], (1U << 21));
+  }
+  for (i = 0; i < ARRAY_SIZE (DispaudQchs); i++) {
+    Val = MmioRead32 (DispaudQchs[i]);
+    MmioWrite32 (DispaudQchs[i], (Val & ~1U) | 2U);
+  }
+
+  // Request EL3 ABOX unlock (0x82000501) while DISPAUD is clocked
   MmioWrite32 (0x11C80814, 0);
   AboxSmc.Arg0 = 0x82000501;
   ArmCallSmc (&AboxSmc);
+
+  // Clear SMMU_ABOX_CTRL (bypass) and record SMC return in ABOX_MAGIC
+  MmioWrite32 (0x14A30000, 0);
+  MmioWrite32 (0x11C80814, (UINT32)AboxSmc.Arg0);
 }
 
 VOID

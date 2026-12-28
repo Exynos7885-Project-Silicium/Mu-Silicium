@@ -68,6 +68,20 @@ UnlockAboxSmc ()
   MmioWrite32 (0x11C80814, (UINT32)AboxSmc.Arg0);
 }
 
+
+VOID
+UnlockWlbtSmc ()
+{
+  ARM_SMC_ARGS WlbtSmc = {0};
+
+  WlbtSmc.Arg0 = 0x82000710;
+  WlbtSmc.Arg1 = 0;
+  WlbtSmc.Arg2 = 0xE9000000;
+  WlbtSmc.Arg3 = 0x400000;
+  ArmCallSmc (&WlbtSmc);
+  MmioWrite32 (0xE9000000, (UINT32)WlbtSmc.Arg0);
+}
+
 VOID
 PlatformInitialize ()
 {
@@ -76,4 +90,7 @@ PlatformInitialize ()
 
   // Unlock ABOX via EL3 SMC
   UnlockAboxSmc ();
+    // Unlock WLBT via EL3 SMC
+  UnlockWlbtSmc ();
+
 }

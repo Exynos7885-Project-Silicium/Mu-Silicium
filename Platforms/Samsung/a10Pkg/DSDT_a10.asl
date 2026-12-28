@@ -425,5 +425,31 @@ DefinitionBlock ("DSDT.aml", "DSDT", 2, "SAMSUN", "S5E7885 ", 3)
                     0x00, ResourceConsumer, , Exclusive)
             })
         }
+        
+        Device (WLBT)
+        {
+            Name (_HID, "EXNS788B")
+            Name (_UID, 0)
+
+            Method (_STA, 0, NotSerialized)
+            {
+                Return (0x0F)
+            }
+
+            Name (_CRS, ResourceTemplate ()
+            {
+                // WLBT R4 Mailbox
+                Memory32Fixed (ReadWrite, 0x120C0000, 0x00001000)
+                // WLBT M4 Mailbox
+                Memory32Fixed (ReadWrite, 0x120E0000, 0x00001000)
+                // PMU_ALIVE (WIFI_CTRL_NS / WIFI_CTRL_S / WIFI2AP_MEM_CONFIG)
+                Memory32Fixed (ReadWrite, 0x11C80000, 0x00010000)
+                // MBOX (SPI 57 -> GSIV 89), ALIVE (SPI 21 -> GSIV 53), WDOG (SPI 286 -> GSIV 318)
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { 89 }
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { 53 }
+                Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { 318 }
+            })
+        }
+
     }
 }
